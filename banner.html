@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Godot 4 GDScript Pitfalls Banner</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #02030a;
+    font-family: "PingFang SC", "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
+  }
+
+  /* ============ 800x400 画布 ============ */
+  .banner {
+    position: relative;
+    width: 800px;
+    height: 400px;
+    overflow: hidden;
+    border-radius: 16px;
+    background:
+      radial-gradient(1200px 500px at 85% -10%, rgba(71, 140, 191, 0.50), transparent 60%),
+      radial-gradient(900px 420px at 10% 110%, rgba(0, 200, 255, 0.38), transparent 60%),
+      radial-gradient(700px 350px at 50% 50%, rgba(56, 89, 255, 0.14), transparent 70%),
+      linear-gradient(160deg, #04101c 0%, #08213a 45%, #0d1530 100%);
+    box-shadow: 0 0 60px rgba(71, 170, 255, 0.35), 0 30px 80px rgba(0,0,0,0.6);
+  }
+
+  /* ============ 细网格 ============ */
+  .grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(90, 180, 255, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(90, 180, 255, 0.06) 1px, transparent 1px);
+    background-size: 40px 40px;
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+  }
+
+  /* ============ 光晕呼吸 ============ */
+  .glow {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(60px);
+    animation: breathe 5s ease-in-out infinite;
+  }
+  .glow-1 { width: 260px; height: 260px; right: -60px; top: -80px; background: rgba(0, 200, 255, 0.35); }
+  .glow-2 { width: 220px; height: 220px; left: 30%; bottom: -100px; background: rgba(71, 140, 191, 0.40); animation-delay: 2s; }
+  @keyframes breathe { 0%,100% { opacity: .7; transform: scale(1); } 50% { opacity: 1; transform: scale(1.15); } }
+
+  /* ============ 粒子 ============ */
+  .particles { position: absolute; inset: 0; }
+  .p {
+    position: absolute;
+    width: 3px; height: 3px;
+    border-radius: 50%;
+    background: rgba(140, 220, 255, 0.9);
+    box-shadow: 0 0 8px rgba(120, 200, 255, 0.8);
+    animation: float linear infinite;
+  }
+  @keyframes float {
+    0%   { transform: translateY(0)  scale(1); opacity: 0; }
+    10%  { opacity: 1; }
+    90%  { opacity: .6; }
+    100% { transform: translateY(-160px) scale(.4); opacity: 0; }
+  }
+
+  /* ============ 内容布局 ============ */
+  .content {
+    position: relative; z-index: 5;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 30px 44px 26px;
+  }
+
+  /* ===== 左上角 Logo（与风雷系列一致） ===== */
+  .logo-wrap {
+    position: absolute; left: 28px; top: 26px; z-index: 8;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .logo {
+    width: 62px; height: 62px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid rgba(120, 210, 255, 0.85);
+    box-shadow: 0 0 16px rgba(80, 180, 255, 0.7), 0 0 40px rgba(80, 160, 255, 0.35);
+  }
+  .logo-name {
+    color: rgba(210, 235, 255, 0.95);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-shadow: 0 0 10px rgba(100, 190, 255, 0.8);
+    line-height: 1.5;
+  }
+
+  /* ===== 中央标题区：英文为主 ===== */
+  .hero {
+    margin-top: 52px;
+    text-align: center;
+  }
+
+  .brand-en {
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 30px;
+    font-weight: 900;
+    letter-spacing: 4px;
+    line-height: 1.1;
+    background: linear-gradient(93deg, #ffffff 5%, #7fd8ff 40%, #7ec8e0 75%, #ffffff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 18px rgba(110, 190, 255, 0.55));
+    white-space: nowrap;
+  }
+
+  .brand-cn {
+    margin-top: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 6px;
+    color: rgba(200, 228, 255, 0.92);
+    text-shadow: 0 0 12px rgba(110, 190, 255, 0.7);
+    padding-left: 6px;
+  }
+
+  .slogan {
+    margin-top: 12px;
+    font-size: 15px;
+    font-weight: 800;
+    font-style: italic;
+    letter-spacing: 1.2px;
+    color: #ffffff;
+    text-shadow: 0 0 16px rgba(140, 210, 255, 0.9);
+  }
+
+  /* ===== 三句简介 ===== */
+  .taglines {
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .tagline {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13.5px;
+    color: rgba(215, 235, 255, 0.92);
+    letter-spacing: .4px;
+  }
+  .tagline .bolt-icon {
+    flex: 0 0 auto;
+    width: 18px; height: 18px;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: #8fdcff;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid rgba(120, 210, 255, 0.5);
+    border-radius: 5px;
+    background: rgba(60, 140, 220, 0.15);
+    box-shadow: 0 0 10px rgba(90, 190, 255, 0.35);
+  }
+  .tagline .zh {
+    color: rgba(170, 200, 235, 0.75);
+    font-size: 12px;
+    margin-left: 4px;
+  }
+  .tagline .en {
+    font-weight: 600;
+  }
+
+  /* ===== 底部 ===== */
+  .footer {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 12px;
+    border-top: 1px solid rgba(120, 180, 255, 0.18);
+  }
+  .footer-left {
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: rgba(150, 200, 255, 0.55);
+  }
+  .footer-right {
+    font-size: 12px;
+    color: rgba(190, 220, 255, 0.85);
+    text-shadow: 0 0 8px rgba(110, 190, 255, 0.6);
+  }
+  .footer-right b {
+    color: #9fe0ff;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+
+<div class="banner">
+  <!-- 纹理层 -->
+  <div class="grid"></div>
+  <div class="glow glow-1"></div>
+  <div class="glow glow-2"></div>
+
+  <!-- 粒子 -->
+  <div class="particles" id="particles"></div>
+
+  <!-- 内容 -->
+  <div class="content">
+    <!-- 左上角 Logo -->
+    <div class="logo-wrap">
+      <img class="logo" src="file:///Users/mac/Desktop/风雷Agent/风雷 logo.jpg" alt="风雷">
+      <div class="logo-name">风雷<br>FENGLEI</div>
+    </div>
+
+    <!-- 中央标题 -->
+    <div class="hero">
+      <div class="brand-en">GODOT 4 GDScript PITFALLS</div>
+      <div class="brand-cn">Godot 4 GDScript 开发避坑指南</div>
+      <div class="slogan">
+        Every mistake is real. Every fix is proven.
+      </div>
+    </div>
+
+    <!-- 三句简介 -->
+    <div class="taglines">
+      <div class="tagline">
+        <span class="bolt-icon">!</span>
+        <span class="en">Field-tested pitfalls: type traps, API changes, constant renames, syntax gotchas.</span>
+        <span class="zh">类型陷阱 · API 变更 · 常量改名 · 语法坑</span>
+      </div>
+      <div class="tagline">
+        <span class="bolt-icon">!</span>
+        <span class="en">Every wrong example is a compile error we hit; every right one is the fix we shipped.</span>
+        <span class="zh">每个错误示例都是真实编译错误，每个正确示例都是已修复方案</span>
+      </div>
+      <div class="tagline">
+        <span class="bolt-icon">!</span>
+        <span class="en">Bilingual quick reference — get from Godot 3 to Godot 4 without the pain.</span>
+        <span class="zh">中英双语速查 · 从 Godot 3 平滑迁移到 4</span>
+      </div>
+    </div>
+
+    <!-- 底部 -->
+    <div class="footer">
+      <div class="footer-left">GODOT 4 · GDScript · OPEN SOURCE</div>
+      <div class="footer-right"><b>风雷益</b> · Fenglei Yi · MIT License</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 粒子生成
+  const wrap = document.getElementById('particles');
+  for (let i = 0; i < 26; i++) {
+    const p = document.createElement('div');
+    p.className = 'p';
+    const size = 2 + Math.random() * 3;
+    p.style.width = size + 'px';
+    p.style.height = size + 'px';
+    p.style.left = (Math.random() * 100) + '%';
+    p.style.top = (70 + Math.random() * 30) + '%';
+    p.style.animationDuration = (4 + Math.random() * 6) + 's';
+    p.style.animationDelay = (Math.random() * 5) + 's';
+    wrap.appendChild(p);
+  }
+</script>
+
+</body>
+</html>
