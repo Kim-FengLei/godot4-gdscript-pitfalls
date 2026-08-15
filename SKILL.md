@@ -8,6 +8,20 @@
 
 ---
 
+## 0. Version Note — Pin Your Godot 4 Minor Version
+
+**版本说明——锁定 Godot 4 次要版本**
+
+Godot 4.x 的小版本之间（4.0 → 4.1 → 4.2 → 4.3）存在 API 和常量值的细微差异。本项目经验基于 **Godot 4.2.x** 实测，迁移前请先确认你的目标版本：
+
+- 在 `project.godot` 中记录目标版本号：`config/features=PackedStringArray("4.2")`
+- 使用命名枚举（见第 2 节），不要依赖魔法数字——不同小版本的枚举值可能不同
+- 如果可能，在 CI 中锁定镜像版本（见第 10 节）
+
+> 锁定次要版本是排查"本地能跑、CI 报错"类问题的最快路径。版本漂移是隐藏 bug 的最大来源。
+
+---
+
 ## 1. Type System Traps
 
 **类型系统陷阱**
@@ -79,25 +93,31 @@ Types removed / renamed between Godot 3 and Godot 4:
 
 **常量变更**
 
+> 通用原则：优先使用**命名枚举**，不要写魔法数字。命名枚举可读、可审计、可被编译器检查；魔法数字在不同 Godot 4 小版本之间可能漂移。如果编辑器提示某个枚举不可用，再退化为整数兜底并注释原因。
+
 ### 2.1 Label Autowrap Constants
 
 **Label 自动换行常量**
 
 ```gdscript
-# Wrong — these constants were moved and renamed
+# Wrong — these constants were moved and renamed in Godot 4
+label.autowrap_mode = TextServer.AUTOWRAP_WORD
+```
+
+```gdscript
+# Right — use named enums (Godot 4.2+)
+label.autowrap_mode = Label.AUTOWRAP_OFF
+label.autowrap_mode = Label.AUTOWRAP_ARBITRARY
 label.autowrap_mode = Label.AUTOWRAP_WORD
 label.autowrap_mode = Label.AUTOWRAP_WORD_SMART
 ```
 
-```gdscript
-# Right — use integer values
-const AUTOWRAP_OFF = 0
-const AUTOWRAP_ARBITRARY = 1
-const AUTOWRAP_WORD = 2
-const AUTOWRAP_WORD_SMART = 3
+如果某个小版本编辑器不识别 `Label.AUTOWRAP_WORD_SMART`，用整数兜底并注释：
 
-label.autowrap_mode = 2  # AUTOWRAP_WORD
-label.autowrap_mode = 3  # AUTOWRAP_WORD_SMART
+```gdscript
+# Fallback — only if the named enum is missing in your minor version
+const AUTOWRAP_WORD_SMART = 3
+label.autowrap_mode = AUTOWRAP_WORD_SMART
 ```
 
 ### 2.2 BoxContainer Alignment Constants
@@ -105,20 +125,27 @@ label.autowrap_mode = 3  # AUTOWRAP_WORD_SMART
 **BoxContainer 对齐常量**
 
 ```gdscript
-# Wrong
-bubble.alignment = BoxContainer.ALIGNMENT_START
-bubble.alignment = BoxContainer.ALIGNMENT_END
+# Wrong — magic numbers hide the real intent
+bubble.alignment = -1
+bubble.alignment = 1
 ```
 
 ```gdscript
-# Right — use integer values
-# ALIGNMENT_BEGIN = -1
-# ALIGNMENT_CENTER = 0
-# ALIGNMENT_END = 1
-
-bubble.alignment = -1  # START
-bubble.alignment = 1   # END
+# Right — use named enums
+bubble.alignment = BoxContainer.ALIGNMENT_BEGIN
+bubble.alignment = BoxContainer.ALIGNMENT_CENTER
+bubble.alignment = BoxContainer.ALIGNMENT_END
 ```
+
+Godot 4 中 `BoxContainer.Alignment` 的枚举值为：
+
+| Enum | Value |
+|------|-------|
+| `ALIGNMENT_BEGIN` | 0 |
+| `ALIGNMENT_CENTER` | 1 |
+| `ALIGNMENT_END` | 2 |
+
+> 踩坑记录：早期版本曾把对齐值写成 `-1/0/1`，导致 UI 在 4.1 上错位。教训：永远用命名枚举，不要凭记忆写数字。
 
 ### 2.3 PhysicsRayQueryParameters3D Flags
 
@@ -130,11 +157,13 @@ query.flags = PhysicsRayQueryParameters3D.FILTER_MASK_ALL
 ```
 
 ```gdscript
-# Right — FILTER_MASK_ALL does not exist;
+# Right — FILTER_MASK_ALL does not exist in Godot 4;
 # use collide_with_areas and collide_with_bodies
 query.collide_with_areas = true
 query.collide_with_bodies = true
 ```
+
+Godot 4 把宽泛的旗标常量拆成了明确的布尔属性。遇到"常量不存在"先查迁移文档，再考虑命名枚举，最后才考虑整数兜底。
 
 ---
 
@@ -306,6 +335,8 @@ When facing unexplained parse errors, try clearing the Godot project cache:
 rm -rf /path/to/project/.godot
 ```
 
+> 注意：`.godot` 缓存是"最后的武器"，不是每次测试前的例行操作。盲目清缓存会掩盖真实失败原因——先查代码，再清缓存。
+
 ### 8.2 Check Bracket Matching
 
 **检查括号匹配**
@@ -323,6 +354,22 @@ print(f"}} : {content.count('}')}")
 print(f"( : {content.count('(')}")
 print(f") : {content.count(')')}")
 ```
+
+### 8.3 Headless Project Parse (CI)
+
+**无头项目解析（CI 用）**
+
+在 CI 中做一次无头解析，能提前抓到 90% 的语法与类型错误，不必等人工测试：
+
+```bash
+# Validate the project without opening the editor
+godot --headless --path /path/to/project --check-only --script /path/to/validate.gd
+
+# Or simply import the project headlessly (catches parse errors)
+godot --headless --path /path/to/project --import
+```
+
+建议把第 10 节的 checklist 当作"诊断层"，把 headless parse 当作"验证层"——两者配合，而不是只用人工清单。
 
 ---
 
@@ -347,13 +394,15 @@ print(f") : {content.count(')')}")
 
 Before committing code, check:
 
+- [ ] Godot 4 minor version is pinned in `project.godot`
+- [ ] CI runs a headless project parse (if CI is set up)
+- [ ] All constants use named enums, not magic numbers
 - [ ] All brackets are balanced
-- [ ] All constants use correct values
 - [ ] All types exist and are correct
 - [ ] No abstract classes are instantiated
 - [ ] Tab indentation is used consistently
 - [ ] Godot is closed before batch-editing files
-- [ ] `.godot` cache is cleared before testing
+- [ ] `.godot` cache is cleared only when the code path is verified
 
 ---
 

@@ -25,6 +25,7 @@ Every wrong example in this guide is a **real compile error** we hit during Godo
 - Syntax gotchas (indentation, list comprehensions)
 - Singleton and static method pitfalls
 - Debugging tips and a common-error quick reference
+- Version pinning and CI validation guidance
 
 > 指南里的每个错误示例都是我们在 Godot 4.x 开发中真实踩过的编译错误，每个正确示例都是实际生效的修复方案。没有理论空谈，只有真正浪费过时间的坑和真正管用的解法。
 
@@ -36,6 +37,7 @@ Every wrong example in this guide is a **real compile error** we hit during Godo
 
 | Section | Topic |
 |---|---|
+| 0. Version Note | Pin your Godot 4 minor version, avoid version drift |
 | 1. Type System Traps | `const` with custom classes, abstract classes, missing types |
 | 2. Constant Changes | Label autowrap, BoxContainer alignment, ray query flags |
 | 3. API Changes | `get_world_3d()` location, `Array.pop_front()` removal |
@@ -43,9 +45,9 @@ Every wrong example in this guide is a **real compile error** we hit during Godo
 | 5. Class Names & Singletons | `class_name` on autoloads, type-check alternatives |
 | 6. Static Method Calls | Return type pitfalls |
 | 7. File Editing Notes | File locking while the editor runs |
-| 8. Debugging Tips | Cache clearing, bracket matching |
+| 8. Debugging Tips | Cache clearing, bracket matching, headless CI parse |
 | 9. Common Error Quick Reference | Error message → cause → solution |
-| 10. Development Checklist | Pre-commit checks |
+| 10. Development Checklist | Version pin, named enums, pre-commit checks |
 
 ---
 
@@ -55,10 +57,11 @@ Every wrong example in this guide is a **real compile error** we hit during Godo
 
 1. Read `SKILL.md` — each pitfall has a Wrong / Right pair
 2. Bookmark the quick reference table (Section 9) for runtime errors
-3. Run the checklist (Section 10) before every commit
-4. Install `SKILL.md` as your agent's skill to keep these lessons in every future Godot task
+3. Pin your Godot 4 minor version (Section 0) before starting a migration
+4. Run the checklist (Section 10) before every commit
+5. Install `SKILL.md` as your agent's skill to keep these lessons in every future Godot task
 
-> 阅读 SKILL.md——每条坑都有错误/正确对照。把速查表（第 9 节）存为运行时错误对照工具。每次提交前过一遍 checklist（第 10 节）。把 SKILL.md 安装为 Agent 技能，让这些经验沉淀到未来的每一次 Godot 开发中。
+> 阅读 SKILL.md——每条坑都有错误/正确对照。把速查表（第 9 节）存为运行时错误对照工具。迁移前先锁定 Godot 4 次要版本（第 0 节）。每次提交前过一遍 checklist（第 10 节）。把 SKILL.md 安装为 Agent 技能，让这些经验沉淀到未来的每一次 Godot 开发中。
 
 ---
 
